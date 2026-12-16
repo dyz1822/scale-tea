@@ -1,0 +1,24 @@
+{
+  "name": "SCALE-TEA — Pengendali Takaran & Kesegaran Es Teh Mikro",
+  "short_name": "SCALE-TEA",
+  "description": "Aplikasi PWA Offline-First untuk pengendalian takaran per cup 1-tap, timer kesegaran batch 4 jam, dan log limbah rupiah.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#2B4A6F",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
