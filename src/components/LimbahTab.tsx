@@ -28,10 +28,14 @@ const SISA_OPTIONS = [
   { label: ">3 L", value: 3.5 },
 ];
 
-const ES_OPTIONS: { label: string; value: "sedikit" | "sedang" | "banyak" }[] = [
-  { label: "Sedikit (Rp0)", value: "sedikit" },
-  { label: "Sedang (+Rp1,5rb)", value: "sedang" },
-  { label: "Banyak (+Rp3,5rb)", value: "banyak" },
+const ES_OPTIONS: {
+  label: string;
+  sub: string;
+  value: "sedikit" | "sedang" | "banyak";
+}[] = [
+  { label: "Sedikit", sub: "Rp 0", value: "sedikit" },
+  { label: "Sedang", sub: "+Rp 1,5rb", value: "sedang" },
+  { label: "Banyak", sub: "+Rp 3,5rb", value: "banyak" },
 ];
 
 export default function LimbahTab({
@@ -41,19 +45,29 @@ export default function LimbahTab({
   onExportCsv,
 }: LimbahTabProps) {
   const [selectedSisa, setSelectedSisa] = useState<number>(1);
-  const [selectedEs, setSelectedEs] = useState<"sedikit" | "sedang" | "banyak">("sedikit");
+  const [selectedEs, setSelectedEs] = useState<"sedikit" | "sedang" | "banyak">(
+    "sedikit"
+  );
   const [savedNotice, setSavedNotice] = useState(false);
 
   const rugiSaatIni = hitungKerugianRp(selectedSisa, selectedEs);
 
-  // Hitung estimasi proyeksi 30 hari dari riwayat aktual (atau simulasi hari ini jika belum ada riwayat)
   const totalRiwayat = riwayatLimbah.reduce((s, r) => s + r.estimasiRugiRp, 0);
   const rataHarian =
-    riwayatLimbah.length > 0 ? totalRiwayat / riwayatLimbah.length : rugiSaatIni;
+    riwayatLimbah.length > 0
+      ? (totalRiwayat + rugiSaatIni) / (riwayatLimbah.length + 1)
+      : rugiSaatIni;
   const proyeksi30Hari = Math.round(rataHarian * 30);
   const persenTurun = Math.max(
     0,
-    Math.round(((BASELINE_RUGI_BULANAN_RP - proyeksi30Hari) / BASELINE_RUGI_BULANAN_RP) * 100)
+    Math.round(
+      ((BASELINE_RUGI_BULANAN_RP - proyeksi30Hari) / BASELINE_RUGI_BULANAN_RP) *
+        100
+    )
+  );
+  const barPct = Math.min(
+    100,
+    Math.round((proyeksi30Hari / BASELINE_RUGI_BULANAN_RP) * 100)
   );
 
   const saran = hitungSaranBatchBesok(riwayatLimbah, volumeBatchAktif);
@@ -66,14 +80,19 @@ export default function LimbahTab({
 
   return (
     <div className="space-y-3.5 pb-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold text-[#1C1C1A]">
-          Catat Sisa Tutup Gerai (2 Ketuk)
-        </h2>
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-extrabold text-[#1A1D1B]">
+            Log Limbah Tutup Gerai
+          </h2>
+          <p className="text-xs text-[#646965]">
+            Cukup 2 ketuk tanpa mengetik angka
+          </p>
+        </div>
         <button
           type="button"
           onClick={onExportCsv}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#2B4A6F] bg-white border border-[#C4C1BA] px-2.5 py-1 rounded-md hover:border-[#2B4A6F]"
+          className="inline-flex items-center gap-1 text-xs font-bold text-[#125E3A] bg-white border border-[#DFDDD7] px-2.5 py-1.5 rounded-xl hover:border-[#125E3A] transition"
           title="Hak portabilitas data pengguna (UU PDP No. 27/2022)"
         >
           <Download className="w-3.5 h-3.5" />
@@ -81,11 +100,11 @@ export default function LimbahTab({
         </button>
       </div>
 
-      {/* Input Cepat 2 Ketuk */}
-      <div className="rounded-xl border border-[#C4C1BA] bg-[#F7F6F2] p-3 space-y-2.5">
+      {/* 2-Ketuk Selector Card */}
+      <div className="rounded-2xl border-[1.5px] border-[#E7E5E0] bg-white p-3.5 space-y-3 shadow-sm">
         <div>
-          <p className="text-xs font-bold text-[#1C1C1A] mb-1.5">
-            1. Sisa Teh Terbuang Hari Ini:
+          <p className="text-xs font-extrabold text-[#1A1D1B] mb-2">
+            1. Sisa Teh Terbuang Hari Ini
           </p>
           <div className="grid grid-cols-5 gap-1.5">
             {SISA_OPTIONS.map((opt) => {
@@ -95,10 +114,10 @@ export default function LimbahTab({
                   key={opt.label}
                   type="button"
                   onClick={() => setSelectedSisa(opt.value)}
-                  className={`min-h-[44px] rounded-lg border text-xs font-bold transition ${
+                  className={`h-11 rounded-xl text-xs font-extrabold transition active:scale-95 ${
                     active
-                      ? "bg-[#2B4A6F] text-white border-[#2B4A6F]"
-                      : "bg-white text-[#1C1C1A] border-[#C4C1BA]"
+                      ? "bg-[#125E3A] text-white shadow-[0_4px_10px_-3px_rgba(18,94,58,0.55)]"
+                      : "bg-[#FAF8F4] text-[#1A1D1B] border border-[#DFDDD7] hover:border-[#125E3A]"
                   }`}
                 >
                   {opt.label}
@@ -109,8 +128,8 @@ export default function LimbahTab({
         </div>
 
         <div>
-          <p className="text-xs font-bold text-[#1C1C1A] mb-1.5">
-            2. Es Batu Mencair Sebelum Terjual:
+          <p className="text-xs font-extrabold text-[#1A1D1B] mb-2">
+            2. Es Batu Mencair Sebelum Terjual
           </p>
           <div className="grid grid-cols-3 gap-1.5">
             {ES_OPTIONS.map((opt) => {
@@ -120,13 +139,14 @@ export default function LimbahTab({
                   key={opt.value}
                   type="button"
                   onClick={() => setSelectedEs(opt.value)}
-                  className={`min-h-[38px] rounded-lg border text-[11px] font-bold transition px-1 ${
+                  className={`py-2 px-1 rounded-xl text-center transition active:scale-95 ${
                     active
-                      ? "bg-[#2B4A6F] text-white border-[#2B4A6F]"
-                      : "bg-white text-[#1C1C1A] border-[#C4C1BA]"
+                      ? "bg-[#125E3A] text-white shadow-[0_4px_10px_-3px_rgba(18,94,58,0.55)]"
+                      : "bg-[#FAF8F4] text-[#1A1D1B] border border-[#DFDDD7] hover:border-[#125E3A]"
                   }`}
                 >
-                  {opt.label}
+                  <div className="text-xs font-extrabold">{opt.label}</div>
+                  <div className="text-[11px] opacity-80">{opt.sub}</div>
                 </button>
               );
             })}
@@ -134,65 +154,92 @@ export default function LimbahTab({
         </div>
       </div>
 
-      {/* Kartu Kalkulasi Dampak Rupiah */}
-      <div className="rounded-xl border-2 border-[#B91C1C] bg-[#FDE2E2] p-3.5">
-        <p className="text-xs font-extrabold text-[#B91C1C]">
-          Estimasi Kerugian Hari Ini:
-        </p>
-        <p className="text-2xl font-black text-[#1C1C1A] my-1">
-          {formatRupiah(rugiSaatIni)}
-        </p>
-        <p className="text-xs text-[#1C1C1A]/90">
-          Proyeksi 30 Hari: <strong>{formatRupiah(proyeksi30Hari)}</strong>{" "}
+      {/* Impact & Savings Meter Card */}
+      <div className="rounded-2xl border-[1.5px] border-[#FCA5A5] bg-[#FFF5F5] p-4 space-y-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-xs font-extrabold text-[#B91C1C]">
+              Estimasi Kerugian Hari Ini
+            </p>
+            <p className="text-2xl font-black text-[#1A1D1B] tabular-nums mt-0.5">
+              {formatRupiah(rugiSaatIni)}
+            </p>
+          </div>
           {persenTurun > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-[#237A48] font-bold">
-              (<TrendingDown className="w-3 h-3" /> Turun {persenTurun}% vs baseline Rp220.000)
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#DCFCE7] text-[#15803D]">
+              <TrendingDown className="w-3.5 h-3.5" />
+              Hemat {persenTurun}%
             </span>
           )}
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between text-xs mb-1">
+            <span className="text-[#525652]">
+              Proyeksi 30 hari:{" "}
+              <strong className="text-[#1A1D1B] tabular-nums">
+                {formatRupiah(proyeksi30Hari)}
+              </strong>
+            </span>
+            <span className="text-[#646965]">Baseline Rp220rb</span>
+          </div>
+          <div className="w-full h-2.5 rounded-full bg-white overflow-hidden border border-red-200">
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${barPct}%`,
+                background: "linear-gradient(90deg, #16A34A, #D97706, #DC2626)",
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Saran Batch Besok */}
+      <div className="rounded-2xl border border-[#86EFAC] bg-[#ECFDF5] p-3.5">
+        <p className="text-xs font-extrabold text-[#15803D]">
+          Saran Volume Batch Besok (Rata-Rata 7 Hari)
+        </p>
+        <p className="text-xs text-[#1A1D1B] mt-1 leading-relaxed">
+          {saran.pesan}
         </p>
       </div>
 
-      {/* Rekomendasi Batch Besok */}
-      <div className="rounded-xl border border-[#237A48] bg-[#E1F5E8] p-3">
-        <p className="text-xs font-extrabold text-[#237A48]">
-          Saran Volume Batch Besok (Rata-Rata 7 Hari):
-        </p>
-        <p className="text-xs text-[#1C1C1A] mt-0.5">{saran.pesan}</p>
-      </div>
-
-      {/* Tombol Simpan */}
+      {/* Save CTA */}
       <button
         type="button"
         onClick={handleSave}
-        className="w-full min-h-[50px] rounded-xl bg-[#2B4A6F] hover:bg-[#1E3652] active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow transition"
+        className="w-full h-12 rounded-2xl bg-[#125E3A] hover:bg-[#0D4A2E] active:scale-[0.98] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-[0_6px_14px_-4px_rgba(18,94,58,0.55)] transition"
       >
         <Save className="w-4 h-4" />
         Simpan Log Limbah Hari Ini
       </button>
 
       {savedNotice && (
-        <div className="rounded-lg bg-[#237A48] text-white text-xs font-semibold text-center py-2">
+        <div className="animate-pop rounded-xl bg-[#15803D] text-white text-xs font-bold text-center py-2 px-3">
           Log limbah tersimpan di perangkat (IndexedDB Offline-First).
         </div>
       )}
 
       {/* Riwayat 7 Hari Terakhir */}
       {riwayatLimbah.length > 0 && (
-        <div className="rounded-xl border border-[#C4C1BA] bg-white p-3">
-          <p className="text-xs font-bold text-[#1C1C1A] mb-2">
-            Riwayat Log Limbah Tersimpan ({riwayatLimbah.length} catatan):
+        <div className="rounded-2xl border border-[#E7E5E0] bg-white p-3.5 space-y-2">
+          <p className="text-xs font-extrabold text-[#1A1D1B]">
+            Riwayat Log Limbah Tersimpan ({riwayatLimbah.length})
           </p>
-          <div className="space-y-1.5 max-h-40 overflow-y-auto">
+          <div className="space-y-1.5 max-h-44 overflow-y-auto">
             {riwayatLimbah.slice(0, 7).map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between text-xs bg-[#F7F6F2] rounded-md px-2.5 py-1.5"
+                className="flex items-center justify-between text-xs bg-[#FAF8F4] rounded-xl px-3 py-2"
               >
-                <span>
-                  <strong>{item.tanggal}</strong> · Sisa {item.sisaTehLiter} L (es{" "}
-                  {item.esMencairLevel})
+                <span className="text-[#1A1D1B]">
+                  <strong>{item.tanggal}</strong> · Sisa {item.sisaTehLiter} L{" "}
+                  <span className="text-[#646965]">
+                    (es {item.esMencairLevel})
+                  </span>
                 </span>
-                <span className="font-bold text-[#B91C1C]">
+                <span className="font-extrabold text-[#B91C1C] tabular-nums">
                   {formatRupiah(item.estimasiRugiRp)}
                 </span>
               </div>
